@@ -5,7 +5,6 @@ import KvConst from '../const/kv-const';
 import dayjs from 'dayjs';
 import userService from '../service/user-service';
 import permService from '../service/perm-service';
-import settingService from '../service/setting-service';
 import { t } from '../i18n/i18n'
 import app from '../hono/hono';
 
@@ -15,6 +14,7 @@ const exclude = [
 	'/oss',
 	'/setting/websiteConfig',
 	'/webhooks',
+	'/init',
 	'/public/genToken',
 	'/telegram',
 	'/test',
@@ -90,8 +90,6 @@ const premKey = {
 };
 
 app.use('*', async (c, next) => {
-
-	await settingService.query(c);
 
 	const path = c.req.path;
 

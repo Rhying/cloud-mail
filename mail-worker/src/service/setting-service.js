@@ -10,7 +10,6 @@ import {t} from '../i18n/i18n'
 import verifyRecordService from './verify-record-service';
 import userContext from '../security/user-context';
 import domainUtils from '../utils/domain-uitls';
-import { dbInit } from '../init/init';
 
 const settingService = {
 
@@ -18,29 +17,22 @@ const settingService = {
 		const settingRow = await orm(c).select().from(setting).get();
 		settingRow.resendTokens = JSON.parse(settingRow.resendTokens);
 		settingRow.r2Domain = '';
-		settingRow.version = constant.SETTING_VERSION;
+		c.set('setting', settingRow);
 		await c.env.kv.put(KvConst.SETTING, JSON.stringify(settingRow));
-		return this.load(c, settingRow);
 	},
 
 	async query(c) {
 
-		const current = c.get?.('setting');
-		if (current?.version === constant.SETTING_VERSION) {
-			return current;
+		if (c.get?.('setting')) {
+			return c.get('setting')
 		}
 
 		const setting = await c.env.kv.get(KvConst.SETTING, { type: 'json' });
 
-		if (setting?.version !== constant.SETTING_VERSION) {
-			await dbInit.init(c);
-			return this.refresh(c);
+		if (!setting) {
+			throw new BizError('数据库未初始化 Database not initialized.');
 		}
 
-		return this.load(c, setting);
-	},
-
-	load(c, setting) {
 		let domainList = c.env.domain;
 
 		if (typeof domainList === 'string') {

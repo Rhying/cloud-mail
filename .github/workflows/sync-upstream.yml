@@ -1,0 +1,30 @@
+name: 🔄 自动同步上游
+
+on:
+  schedule:
+    - cron: "0 0 * * 1"     # 每周一次：周一 00:00 UTC（北京时间周一 08:00）
+  workflow_dispatch:        # 支持手动触发
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: sync-upstream
+      cancel-in-progress: false
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          # 历史重建需要完整历史与上游提交
+          fetch-depth: 0
+
+      # 与本地跑的是同一条命令、同一套护栏（admin/domain 校验、wrangler.toml 回滚、
+      # workflow 回滚、备份标签）。推送后 CF Git 集成自动构建部署。
+      - name: 同步上游并推送
+        run: bash scripts/sync-upstream.sh
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
